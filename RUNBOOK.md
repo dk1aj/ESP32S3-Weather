@@ -17,7 +17,7 @@ Der Arbeitsbranch ist `dk1aj-elecrow`. Windows zeigte die CH340-Brücke als `COM
 
 ## Build und freigegebener USB-Upload
 
-Für den ELECROW-Build `elecrow-7inch` explizit auswählen. Die Standardumgebung `esp32s3-7inch` erzeugt einen Waveshare-Build für 16 MiB. Der [Stand der Hardwarefreigabe](STATUS.md) bestimmt, ob ein ELECROW-Build für einen Upload bereit ist.
+`elecrow-7inch` ist die einzige Umgebung und der Standardbuild der Wetter-Firmware. Der [Stand der Hardwarefreigabe](STATUS.md) bestimmt, ob ein ELECROW-Build für einen Upload bereit ist.
 
 ```powershell
 pio run -e elecrow-7inch
@@ -33,15 +33,52 @@ Ein erfolgreicher USB-Transfer ist der erste Nachweis. Danach im seriellen Log p
 
 ### RGB-Farbtest für Phase 2
 
-Das separate Testimage erbt das 4-MiB-Layout, die PSRAM-Konfiguration und `COM11` von `elecrow-7inch`.
+Der Farbtest verwendet dasselbe Environment und einen eigenen Buildordner. In einem separaten PlatformIO-Terminal den Quellfilter für diesen Build setzen und das Terminal nach dem Build schließen.
 
 ```powershell
-pio run -e elecrow-7inch-rgb-test
+$env:PLATFORMIO_BUILD_DIR = '.pio/rgb-diagnostic'
+$env:PLATFORMIO_BUILD_SRC_FILTER = '-<*> +<elecrow_rgb_test.cpp>'
+rtk pio run -e elecrow-7inch
 ```
 
-Nach ausdrücklicher Freigabe das Testimage aus genau diesem Environment per USB laden. Danach den Monitor mit 115200 Baud öffnen. Das UART-Log nennt den erkannten PSRAM, den größten freien PSRAM-Block und das Ergebnis der LCD-Initialisierung. Nach erfolgreicher Initialisierung schaltet GPIO 2 das Backlight ein.
+Das Testimage zeigt je drei Sekunden Schwarz, Weiß, Rot, Grün, Blau und danach vier horizontale Verläufe in Rot, Grün, Blau und Grau. Reihenfolge, Farben, Abstufungen und Bildlage am Gerät prüfen. UART meldet PSRAM, LCD-Initialisierung und die Einstellung der Pixeltaktflanke.
 
-Das Display zeigt je drei Sekunden Schwarz, Weiß, Rot, Grün, Blau und danach vier horizontale Verläufe für Rot, Grün, Blau und Grau. Beim Mitlesen im UART-Log Reihenfolge, Farben, Abstufungen und Bildlage vergleichen. Flackern, Verschiebungen und Unterschiede zwischen Kalt- und Warmstart in [STATUS.md](STATUS.md) festhalten. Die Prüfung unter WLAN-Last folgt mit dem Dashboard.
+### Backlight- und Touch-Diagnose für Phase 3
+
+Verifiziert sind PlatformIO Core 6.1.19, pioarduino `55.03.37`, Arduino-ESP32 `3.3.7` und LovyanGFX `d504ab7`. `elecrow-7inch` verwendet die 4-MiB-Tabelle, `qio_opi`, den CH340 auf `COM11`, 230400 Baud für den Upload und 115200 Baud für UART. Der Quellfilter und der eigene Buildordner trennen das Diagnoseimage von der Wetter-Firmware.
+
+```powershell
+$env:PLATFORMIO_BUILD_DIR = '.pio/touch-diagnostic'
+$env:PLATFORMIO_BUILD_SRC_FILTER = '-<*> +<elecrow_touch_test.cpp> +<elecrow_hardware.cpp> +<touch.cpp>'
+rtk pio run -e elecrow-7inch
+```
+
+Auf dem Prüfrechner funktionierte bei Bedarf der isolierte Core unter Python 3.10. Mit demselben Quellfilter und Buildordner kann er wie folgt aufgerufen werden. Die beiden Verzeichnisse enthalten lokale Werkzeuge außerhalb der Versionsverwaltung.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path '.pio/phase01-python').Path
+$env:PLATFORMIO_CORE_DIR = (Resolve-Path '.pio/phase01-core').Path
+rtk python -B -m platformio run -e elecrow-7inch
+```
+
+Vor einem freigegebenen Upload den 4-MiB-Header, die Partitionstabelle und die Image-Größe prüfen. Ist die 4-MiB-Startkonfiguration bereits auf dem Gerät verifiziert und `app0` der Startslot, genügt das Diagnose-App-Image bei `0x10000`. Danach mit 115200 Baud am Monitor ohne DTR/RTS prüfen. `?` meldet Resetgrund, LCD und LEDC sowie GT911-Adresse und Produkt-ID. `r` löst einen Warmstart aus. Für den Kaltstart die Versorgung vollständig trennen und danach einschalten.
+
+10, 25, 50, 75 und 100 Prozent nacheinander antippen. Die Helligkeit muss der Auswahl folgen. Danach oben links, oben rechts, unten links, unten rechts und in der Mitte jeweils den Kreis antippen und abheben. Ein Treffer färbt den Kreis grün. Beim Ziehen müssen X/Y und Fadenkreuz der Berührung folgen. Beim Abheben verschwindet das Kreuz, und die Anzeige wechselt auf „Freigegeben“. UART meldet Druckpunkt, Zieltreffer und Kontaktende.
+
+### OTA mit dem ELECROW-App-Image
+
+ArduinoOTA verwendet `ESP32S3-Weather.local` beziehungsweise die IP des Geräts und das in der WebUI konfigurierte OTA-Passwort. Nach Freigabe und mit laufender Wetter-Firmware das App-Image aus dem regulären Buildordner an das Gerät senden. `espota.py` gehört zum gepinnten Arduino-Framework. Der Core-Ordner ist bei Bedarf mit `pio system info` abrufbar.
+
+```powershell
+$pioCoreDir = if ($env:PLATFORMIO_CORE_DIR) { $env:PLATFORMIO_CORE_DIR } else { Join-Path $env:USERPROFILE '.platformio' }
+$espota = Join-Path $pioCoreDir 'packages/framework-arduinoespressif32/tools/espota.py'
+$otaPassword = Read-Host 'OTA-Passwort des Geräts' -MaskInput
+try {
+    python $espota -i ESP32S3-Weather.local -a $otaPassword -f .pio/build/elecrow-7inch/firmware.bin
+} finally {
+    Remove-Variable otaPassword
+}
+```
 
 ## Serielle Diagnose und Bootloader
 

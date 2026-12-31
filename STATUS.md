@@ -1,6 +1,6 @@
 # Projektstatus
 
-Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb646` und entsprach dem lokal bekannten `upstream/dev` von [Anthony Clarke](https://github.com/anthonyjclarke/ESP32S3-Weather). Die Firmwareversion ist `1.6.0-dev`. Das neue Buildprofil `elecrow-7inch` hat eine eigene Partitionstabelle. Das Standardprofil `esp32s3-7inch` und der Web-Installer beziehen sich weiterhin auf Waveshare.
+Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb646` und entsprach dem lokal bekannten `upstream/dev` von [Anthony Clarke](https://github.com/anthonyjclarke/ESP32S3-Weather). Die Firmwareversion ist `1.6.0-dev`. Das einzige aktive Buildprofil ist `elecrow-7inch` für das DIS08070H V3.0. Angaben zu Waveshare und zum Web-Installer in den früheren Aufträgen dokumentieren den damaligen Stand.
 
 ## Aufträge 001 bis 003
 
@@ -29,7 +29,7 @@ Der Anfang von [CODE_REVIEW_AND_PHASED_PLAN.md](CODE_REVIEW_AND_PHASED_PLAN.md#s
 | WebUI-Endpunktliste und NVS-Speicherung der Einstellungen | Inzwischen gibt es auch `GET/POST /api/device`, `GET /tz.json` und `GET /api/touch`. `/api/config` speichert Overlay- und Nachtwerte. Zoom ist Laufzeitstatus. Die Gerätewerte unter `/api/device` gelten nach Neustart. Die Tabelle zu Touch-Zonen endet nach der angefangenen Layer-Zeile. Die tatsächlichen Zonen stehen in `handleUiTouch()`. |
 | Installer-Stand aus Phase 3 | Upstream hat `v1.5.10` veröffentlicht und die Waveshare-Improv-Erkennung über natives USB belegt. Weitere Installations-, Update- und Provisionierungstests sind offen. |
 
-Die Aussagen zur Render-Task-Aufteilung, zur NVS-Ablage der Gerätewerte und zu den gepinnten Abhängigkeiten sind als Architekturhinweise weiter relevant. [Waveshare-Build](platformio.ini) · [Firmware-Konfiguration](include/config.h) · [WebUI-Routen](src/main.cpp#L1679-L1708) · [Touch-Zonen](src/main.cpp#L3088-L3153) · [Nachtmodus](src/main.cpp#L3242-L3305) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
+Die Aussagen zur Render-Task-Aufteilung, zur NVS-Ablage der Gerätewerte und zu den gepinnten Abhängigkeiten sind als Architekturhinweise weiter relevant. [Historische Waveshare-Konfiguration](https://github.com/dk1aj/ESP32S3-Weather/blob/acbbfa0002b8ca10ee8d2cf82a1d36b13c8a80cb/platformio.ini) · [Firmware-Konfiguration](include/config.h) · [WebUI-Routen](src/main.cpp#L1679-L1708) · [Touch-Zonen](src/main.cpp#L3088-L3153) · [Nachtmodus](src/main.cpp#L3242-L3305) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
 
 ## Auftrag 006 · Phase 1
 
@@ -61,13 +61,25 @@ Die sechs Python-Tests und die nativen Tests für Geräteeinstellungen und das I
 - Bootloader und App des Testimages haben gültige ESP32-S3-Header mit 4 MiB Flash, DIO und 80 MHz. Die Partitionstabelle ist bytegleich mit der geprüften Phase-1-Tabelle. Das App-Image umfasst 402.480 Byte. Je OTA-Slot bleiben 1.629.136 Byte frei.
 - Nach Freigabe wurde das Testimage über die CH340-Brücke an `COM11` geflasht. esptool verifizierte Bootloader, Partitionstabelle, OTA-Auswahl und App. Die Schreibsektoren lagen außerhalb des NVS. Der Neustart über RTS startete das Testprogramm.
 - UART meldete erfolgreiche LCD-Initialisierung, 8.388.608 Byte PSRAM und 7.614.644 Byte freien PSRAM nach der Initialisierung. Im LCD_CAM-Register waren die fallende Pixeltaktflanke und der Ruhepegel Low gesetzt. Der Pixeltakt ist auf 12 MHz konfiguriert.
-- Der Nutzer bestätigte Schwarz, Weiß, Rot, Grün, Blau und die vier Farb- und Grauverläufe sowie eine korrekte, stabile Bildlage. Das Backlight war dabei über GPIO 2 fest eingeschaltet. Das CrowPanel läuft mit dem RGB-Testimage. [Testablauf](RUNBOOK.md#rgb-farbtest-für-phase-2)
+- Der Nutzer bestätigte Schwarz, Weiß, Rot, Grün, Blau und die vier Farb- und Grauverläufe sowie eine korrekte, stabile Bildlage. Das Backlight war dabei über GPIO 2 fest eingeschaltet. Zum Abschluss von Phase 2 lief das CrowPanel mit dem RGB-Testimage. [Testablauf](RUNBOOK.md#rgb-farbtest-für-phase-2)
+
+## Auftrag 008 · Phase 3
+
+Phase 2 ist in `acbbfa0` auf `dk1aj-elecrow` veröffentlicht. Der Ergänzungsauftrag macht `elecrow-7inch` zum einzigen PlatformIO-Profil. Der abgenommene RGB-Treiber, die 4-MiB-Partitionstabelle und Pavleskis Referenzsketch bleiben unverändert. CH422G, native USB-Improv-Provisionierung, die 16-MiB-Partitionstabelle und die Waveshare-Installer-Automation wurden aus dem aktiven Quellstand entfernt. Die zugehörigen Lizenztexte bleiben erhalten.
+
+Wetter-Firmware und Touch-Diagnose verwenden denselben ELECROW-Hardwaretreiber. Er steuert das Backlight per LEDC auf GPIO 2 mit 1.220 Hz und 8 Bit. Der PCA9557 setzt den GT911 über den V3.0-Resetablauf zurück. Der GT911-Treiber pollt auf dem I²C-Bus an GPIO 19/20 und prüft die Produkt-ID auf `0x5D` und `0x14`. Die ArduinoOTA-Einbindung der Wetter-Firmware und die beiden OTA-Slots bleiben erhalten. [Diagnose und OTA](RUNBOOK.md#backlight--und-touch-diagnose-für-phase-3)
+
+- Beide ELECROW-Builds sind mit dem isolierten PlatformIO Core 6.1.19, Arduino-ESP32 `3.3.7` und LovyanGFX `d504ab7` erfolgreich. Bootloader und Apps melden gültige ESP32-S3-Header mit 4 MiB Flash, DIO und 80 MHz. Beide erzeugten Partitionstabellen stimmen mit der verifizierten Tabelle aus Phase 2 überein. `app0` beginnt bei `0x10000`, `app1` bei `0x200000`. Beide Slots fassen 2.031.616 Byte. Der letzte Sektor endet bei `0x3FFFFF`.
+- Das Wetter-App-Image umfasst 1.447.424 Byte, damit bleiben 584.192 Byte je Slot frei. WiFiManager, WebUI, Render-Task und ArduinoOTA sind im ELF vorhanden. Das Diagnose-App-Image umfasst 1.003.456 Byte und lässt 1.028.160 Byte je Slot frei.
+- Auf `COM11` wurde ausschließlich die Diagnose-App bei `0x10000` geschrieben. Bootloader, Partitionstabelle und NVS blieben erhalten. esptool verifizierte den Schreibvorgang. UART mit 115200 Baud bestätigte 8.388.608 Byte PSRAM, LCD-Initialisierung, das 12-MHz-Profil und den GT911 mit Adresse `0x5D`, Produkt-ID `911` und 800×480 konfigurierter Auflösung. Der Software-Neustart meldete `ESP_RST_SW`, der Kaltstart nach der USB-Stromtrennung `ESP_RST_POWERON`. LEDC meldete nach Warmstart 1.220 Hz bei 100 Prozent.
+- Der Operator bestätigte alle fünf Helligkeitsstufen und nach dem Kaltstart der aktualisierten Diagnose das ruhende und fingerfolgende Fadenkreuz sowie das Loslassen. UART protokollierte alle vier Eckziele jeweils mit Druck- und Lösevorgang. Vor der Stromtrennung erschienen wiederholt Kontaktmeldungen bei X am rechten Rand. Diese Beobachtung bleibt als Prüfpunkt für weitere Warmstarts erhalten. Auf dem CrowPanel läuft das Diagnoseimage.
+- Der native Geräteeinstellungstest besteht. Der native Wettertest scheitert weiterhin an der in Phase 1 reproduzierten Prüfung des letzten Prognosetags. Die früheren Installer- und Improv-Tests gehören zu den zusammen mit ihren Komponenten entfernten Prüfungen.
 
 ## Offene Technik
 
-- Das in Phase 2 bestätigte Displayprofil mit Backlight und Touch zusammenführen. PCA9557 und GT911-Reset, Touch-Adresse, Ausrichtung, PWM und Nachtmodus am Gerät bestätigen.
+- Die Randkontaktmeldungen nach einem Warmstart erneut beobachten. Den Nachtmodus und Touch-Aufwecken mit der Wetter-Firmware abnehmen.
 - Den ersten Start der Wetter-Firmware mit der ELECROW-Hardwareinitialisierung und die Pufferallokation des Dashboards prüfen. Bildstabilität unter WLAN-Last steht mit dem Dashboard aus.
-- WLAN-Einrichtung, Wetterabruf, Kartendarstellung, WebUI und OTA auf dem CrowPanel wie im [Plan](PLAN.md) abnehmen. Das Waveshare-Public-Profil und der auf 16 MiB ausgelegte Installer-Prüfer bleiben bis zu einem eigenen Freigabeschritt Upstream-Referenz.
+- WLAN-Einrichtung, Wetterabruf, Kartendarstellung, WebUI und OTA auf dem CrowPanel wie im [Plan](PLAN.md) abnehmen.
 - Die offenen Upstream-Punkte zu TLS-Zertifikatsprüfung, synchroner TFT-Spiegelung, Zugriff auf das lokale HTTP-WebUI und Kachelverkehr vor einer Veröffentlichung bewerten. [Upstream-Review](docs/PHASE_2_REVIEW.md#deferred-findings-and-recommendations) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
 
 ## Offene Erweiterungen
@@ -79,5 +91,5 @@ Die sechs Python-Tests und die nativen Tests für Geräteeinstellungen und das I
 ## Lizenz und Attribution
 
 - Das [Hackster-Original von Mirko Pavleski](https://www.hackster.io/mircemk/esp32-weather-dashboard-with-satellite-maps-and-16-day-forec-7ee044) ist mit GPL-3.0-or-later gekennzeichnet. Die [Upstream-README](README.md) nennt Pavleski, die Firmware nennt ihn und Anthony Clarke. Für die Hauptfirmware fehlt im untersuchten Checkout ein Lizenztext. Vor Weitergabe der Firmware die Lizenzhinweise der bearbeiteten Fassung vervollständigen und den zum jeweiligen Binärbuild gehörenden Quellcode samt nötigen Build-Skripten gemäß den GPL-Bedingungen verfügbar machen. [GPLv3, Abschnitte 4–6](https://opensource.org/license/gpl-3.0)
-- [ImprovWiFi](lib/ImprovWiFi/LICENSE) und übernommene [Installer-Werkzeuge](tools/LICENSE.cyd-web-installer) haben eigene MIT-Hinweise. Die generierte Zeitzonentabelle nennt ihre Quelle im [Generator](tools/gen_tz_zones.py). Der vollständige MIT-Hinweis der Zeitzonenquelle fehlt im Checkout. Für eine Veröffentlichung auch die Lizenzhinweise der tatsächlich aufgelösten Abhängigkeiten einschließlich enthaltener Fonts erfassen. Bei einer Codeübernahme aus ELECROW-Beispielen vorab deren Lizenz prüfen.
+- Die MIT-Hinweise zu [ImprovWiFi](lib/ImprovWiFi/LICENSE) und den früheren [Installer-Werkzeugen](tools/LICENSE.cyd-web-installer) bleiben erhalten. Die generierte Zeitzonentabelle nennt ihre Quelle im [Generator](tools/gen_tz_zones.py). Der vollständige MIT-Hinweis der Zeitzonenquelle fehlt im Checkout. Für eine Veröffentlichung auch die Lizenzhinweise der tatsächlich aufgelösten Abhängigkeiten einschließlich enthaltener Fonts erfassen. Bei einer Codeübernahme aus ELECROW-Beispielen vorab deren Lizenz prüfen.
 - Datenquellen sind ein eigener Prüfpunkt. Auf TFT und WebUI die sichtbaren Anbieterhinweise und die Nutzungsbedingungen der verwendeten Wetter- und Kachelendpunkte klären. OpenStreetMap hat zusätzlich Vorgaben zu Caching und Client-Identifikation. [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) · [RainViewer API](https://www.rainviewer.com/api.html)

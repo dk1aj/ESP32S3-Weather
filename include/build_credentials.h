@@ -1,6 +1,5 @@
 #pragma once
-// Public installer builds ignore local secrets even when the file exists.
-#if !defined(WEATHER_PUBLIC_BUILD) && __has_include("secrets.h")
+#if __has_include("secrets.h")
 #include "secrets.h"
 #endif
 #ifndef SECRET_WIFI_SSID

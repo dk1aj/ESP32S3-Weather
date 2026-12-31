@@ -1,7 +1,6 @@
 // By mircemk, April 2026
 
-#define LGFX_USE_V1
-#include <LovyanGFX.hpp>
+#include "elecrow_display.h"
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <WiFiClientSecure.h>
@@ -17,17 +16,14 @@
 #include <freertos/queue.h>
 #include "weather_validation.h"
 #include "time.h"
-#include <Wire.h>
 #include <Preferences.h>
 #include "config.h"
 #include "debug.h"
-#include "display_hw.h"
+#include "elecrow_hardware.h"
 #include "build_credentials.h"
 #include "device_settings.h"
-#include "improv_setup.h"
 #include "touch.h"
 #include "tz_zones.h"
-#include "waveshare_display.h"
 
 
 const char* ntpServer = "pool.ntp.org";
@@ -96,8 +92,8 @@ int overlayAlphaPercent[] = {
   cfg::kRainOverlayAlphaPercent
 };
 
-WaveshareDisplay gfx;
-WaveshareDisplay& lcd = gfx;
+ElecrowDisplay gfx;
+ElecrowDisplay& lcd = gfx;
 WebServer webServer(80);
 LGFX_Sprite renderScratch(&lcd);
 LGFX_Sprite cacheRadar(&lcd);
@@ -1443,7 +1439,7 @@ void handleWebTouch() {
   }
 
   if (sleepPhase == SLEEP_DARK) {
-    setBacklightBrightness(255);
+    elecrow::setBacklightLevel(255);
     exitSleepRestoreDashboard();
     sleepPhase   = SLEEP_TOUCH_WOKEN;
     sleepPhaseMs = millis();
@@ -1579,11 +1575,9 @@ void handleWebConfig() {
     if (nextDim != sleepDimBrightness) {
       sleepDimBrightness = nextDim;
       saveSleepSettings();
-#ifdef CFG_BACKLIGHT_PWM_ENABLED
       if (sleepPhase == SLEEP_DARK) {
-        setBacklightDim(sleepDimBrightness);
+        elecrow::setBacklightLevel(sleepDimBrightness);
       }
-#endif
       DBG_INFO("Sleep dim brightness → %u/255", (unsigned)sleepDimBrightness);
       changed = true;
     }
@@ -1600,7 +1594,7 @@ void handleWebConfig() {
         DBG_INFO("Sleep: force-sleep enabled via WebUI");
       } else {
         if (sleepPhase == SLEEP_DARK || sleepPhase == SLEEP_PENDING) {
-          setBacklightBrightness(255);
+          elecrow::setBacklightLevel(255);
         }
         exitSleepRestoreDashboard();
         sleepPhase   = SLEEP_AWAKE;
@@ -3244,7 +3238,7 @@ void pollSleepSchedule() {
 
   if (!sleepScheduleEnabled && !sleepForced) {
     if (sleepPhase != SLEEP_AWAKE) {
-      if (sleepPhase == SLEEP_DARK) setBacklightBrightness(255);
+      if (sleepPhase == SLEEP_DARK) elecrow::setBacklightLevel(255);
       exitSleepRestoreDashboard();
       sleepPhase = SLEEP_AWAKE;
     }
@@ -3270,20 +3264,15 @@ void pollSleepSchedule() {
         exitSleepRestoreDashboard();
         sleepPhase = SLEEP_AWAKE;
       } else if (now - sleepPhaseMs >= 2000) {
-#ifdef CFG_BACKLIGHT_PWM_ENABLED
-        setBacklightDim(sleepDimBrightness);
+        elecrow::setBacklightLevel(sleepDimBrightness);
         DBG_INFO("Sleep: backlight dimmed to %u/255", (unsigned)sleepDimBrightness);
-#else
-        setBacklightBrightness(0);
-        DBG_INFO("Sleep: backlight off");
-#endif
         sleepPhase = SLEEP_DARK;
       }
       break;
 
     case SLEEP_DARK:
       if (!inWindow) {
-        setBacklightBrightness(255);
+        elecrow::setBacklightLevel(255);
         exitSleepRestoreDashboard();
         sleepPhase = SLEEP_AWAKE;
         DBG_INFO("Sleep: window ended, waking");
@@ -3307,19 +3296,16 @@ void pollSleepSchedule() {
 
 void setup() {
   Serial.begin(115200);
-  beginInstallerProvisioning();
   delay(1000);
 
-  initBoardHardware(0);
+  pinMode(ElecrowDisplay::kBacklightPin, OUTPUT);
+  digitalWrite(ElecrowDisplay::kBacklightPin, LOW);
   lcd.init();
   lcd.setRotation(0);
   lcd.setColorDepth(16);
-#ifdef CFG_BACKLIGHT_PWM_ENABLED
-  // Mutex must exist before touch_init() which takes it via WIRE_TAKE().
-  startBacklightPwm();
-#endif
+  elecrow::startBacklight();
   touch_init();
-  setBacklightBrightness(255);
+  elecrow::setBacklightLevel(255);
 
   lcd.fillScreen(TFT_BLACK);
   lcd.setTextColor(TFT_WHITE);
@@ -3423,14 +3409,6 @@ void setup() {
   layerCycleLastMs = millis();
   triggerRenderForLayer(layerStyle, false);
 
-#ifdef CFG_BACKLIGHT_PWM_ENABLED
-  if (cfg::kSleepDimTestMode) {
-    setBacklightDim(sleepDimBrightness);
-    DBG_INFO("BL PWM test mode: dim to %u/255 (~%u%%)",
-             (unsigned)sleepDimBrightness,
-             (unsigned)(sleepDimBrightness * 100u / 255u));
-  }
-#endif
 
   logStartupBanner(wifiOk, ip.c_str());
 }
@@ -3511,7 +3489,7 @@ void loop() {
   if (sleepPhase == SLEEP_DARK || sleepPhase == SLEEP_PENDING) {
     // Only handle touch to wake when the display is off.
     if (sleepPhase == SLEEP_DARK && touch_has_signal() && touch_touched()) {
-      setBacklightBrightness(255);
+      elecrow::setBacklightLevel(255);
       exitSleepRestoreDashboard();
       sleepPhase   = SLEEP_TOUCH_WOKEN;
       sleepPhaseMs = millis();

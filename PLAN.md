@@ -4,7 +4,7 @@ Die Phasen bauen aufeinander auf. Erst den Nachweis der aktuellen Phase festhalt
 
 ## 1. Hardwarekonfiguration und 4-MiB-Partitionen
 
-Eigenes PlatformIO-Environment und eigene Partitionstabelle für ELECROW anlegen. Flashgröße, PSRAM-Modus und Windows-Portzuordnung explizit setzen. Das native USB-Improv an das Waveshare-Profil binden, damit die Touch-Pins ab dem ersten ELECROW-Build frei bleiben. Das bestehende Waveshare-Profil weiter bauen. Zur Abnahme die erzeugten Offsets, Slotgrößen und tatsächliche Image-Größe prüfen sowie ein eventuelles Überschreiben des NVS durch die Upload-Schritte nachvollziehen.
+Das alleinige PlatformIO-Environment `elecrow-7inch` mit eigener Partitionstabelle für ELECROW verwenden. Flashgröße, PSRAM-Modus und Windows-Portzuordnung explizit setzen. GPIO 19/20 stehen für Touch-I²C bereit. WiFiManager übernimmt die WLAN-Einrichtung. Zur Abnahme die erzeugten Offsets, Slotgrößen und tatsächliche Image-Größe prüfen sowie ein eventuelles Überschreiben des NVS durch die Upload-Schritte nachvollziehen.
 
 ## 2. Displayinitialisierung und RGB-Farbtest
 
@@ -24,7 +24,7 @@ Vorhandene Darstellung, Karten-Sprites und Render-Task auf dem bestätigten Disp
 
 ## 6. WebUI und OTA
 
-Die vorhandene WebUI im LAN manuell auf Desktop und Mobilgerät prüfen, einschließlich TFT-Spiegel, Touch-Weitergabe, Geräteeinstellungen und Neustart. Reaktionszeit bei Spiegelabruf beobachten. OTA mit der erzeugten 4-MiB-Partitionstabelle und einem freigegebenen App-Image testen. Startslot, Versionswechsel, NVS-Erhalt und Verhalten bei abgebrochener Übertragung protokollieren. Die bestehende Waveshare-Installer-Konfiguration bleibt Upstream-Referenz. Ein öffentlicher ELECROW-Installer ist ein eigener Freigabeschritt.
+Die vorhandene WebUI im LAN manuell auf Desktop und Mobilgerät prüfen, einschließlich TFT-Spiegel, Touch-Weitergabe, Geräteeinstellungen und Neustart. Reaktionszeit bei Spiegelabruf beobachten. OTA mit der erzeugten 4-MiB-Partitionstabelle und einem freigegebenen App-Image testen. Startslot, Versionswechsel, NVS-Erhalt und Verhalten bei abgebrochener Übertragung protokollieren.
 
 ## 7. Stabilität und Schlussabnahme
 

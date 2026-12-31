@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-03  
 **Firmware version at research:** 1.4.0  
-**Status:** Historical research; software PWM is now implemented.
+**Status:** Historical Waveshare research. The current ELECROW hardware uses LEDC on GPIO 2. See the [ELECROW specification](../SPEC.md#vergleich-der-hardware-referenzen).
 
 As of 1.5.7, `CFG_BACKLIGHT_PWM_ENABLED` enables the 100 Hz Core 0 task in
 `src/display_hw.cpp`; night brightness is adjustable through the WebUI and NVS.

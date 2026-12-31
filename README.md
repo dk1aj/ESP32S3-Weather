@@ -1,13 +1,13 @@
 # ESP32S3 Weather
 
-Weather dashboard for the Waveshare ESP32-S3-Touch-LCD-7 with live map tiles,
+Weather dashboard for the ELECROW CrowPanel DIS08070H V3.0 with live map tiles,
 RainViewer radar, optional OpenWeatherMap cloud/rain overlays, and Open-Meteo
 forecast data.
 
 This project is based on Mirko Pavleski's (`mircemk`) Hackster project,
 [ESP32 Weather Dashboard with Satellite Maps and 16-day Forecast](https://www.hackster.io/mircemk/esp32-weather-dashboard-with-satellite-maps-and-16-day-forec-7ee044) and https://www.youtube.com/watch?v=k2Vu7qecPro.
-The original code and concept are by Mirko Pavleski and were adapted here for a
-PlatformIO project targeting the Waveshare ESP32-S3-Touch-LCD-7 hardware stack.
+The original code and concept are by Mirko Pavleski. This ELECROW port builds on
+[Anthony Clarke’s PlatformIO weather dashboard](https://github.com/anthonyjclarke/ESP32S3-Weather).
 
 ## Display Example
 
@@ -30,27 +30,15 @@ device setup and night scheduling; **System** for layer caches, hardware and
 reboot/WiFi actions. The running firmware version stays visible in the header.
 Open `http://ESP32S3-Weather.local/` on the same network as the dashboard.
 
-## Web Installer Preparation
-
-Phase 3 prepares the existing [installer hub process](https://github.com/anthonyjclarke/anthonyjclarke.github.io)
-for this ESP32-S3 board. Build `esp32s3-7inch-public` to exclude personal secrets,
-then use `tools/package_installer.py` with the shared `cyd-web-installer` checkout.
-Native USB Improv provisions WiFi; Device setup completes location/timezone and
-optional OWM/OTA configuration. Public OTA starts disabled until a password is set.
-
-The WebUI **Running firmware** label uses the same version as startup and Improv.
-See [WEB_INSTALLER.md](docs/WEB_INSTALLER.md) for packaging, offsets and pending
-hardware checks. A live installer and hub entry follow in Phases 4–5.
-
 ## Hardware
 
-This build uses the Waveshare 7-inch ESP32-S3 RGB display - https://docs.waveshare.com/ESP32-S3-Touch-LCD-7
+- ELECROW CrowPanel DIS08070H V3.0, ESP32-S3, 800×480 RGB565
+- 4 MiB Flash, two OTA slots, 8 MiB OPI PSRAM
+- GT911 touch over I²C, PCA9557 reset, LEDC backlight on GPIO 2
+- Windows CH340 serial connection on COM11 at 115200 baud for the monitor
 
-- 800x480 RGB panel
-- GT911 capacitive touch
-- CH422G reset/backlight expander
-- PSRAM-backed map sprite
-- PlatformIO / Arduino ESP32 build
+Builds use the `elecrow-7inch` PlatformIO environment. The [runbook](RUNBOOK.md)
+covers diagnostics and updates. See [project status](STATUS.md) for hardware acceptance.
 
 ## Setup
 
@@ -73,16 +61,9 @@ pio run -t upload
 5. If no WiFi credentials are stored, connect to the `ESP32S3-Weather` captive
    portal and choose your network.
 
-After setting an OTA password through Device setup or local build credentials,
-OTA firmware uploads can use the environment below. Its `--auth` value must
-match the configured password:
-
-```sh
-pio run -e esp32s3-7inch-ota -t upload
-```
-
-The OTA hostname is configured by `cfg::kOtaHostname` and defaults to
-`ESP32S3-Weather.local`.
+ArduinoOTA uses `ESP32S3-Weather.local` and the configured device password. Use
+the [OTA procedure in the runbook](RUNBOOK.md#ota-mit-dem-elecrow-app-image)
+with `firmware.bin` from the weather application build.
 
 The local WebUI is always enabled after WiFi connects:
 
@@ -145,15 +126,14 @@ template:
 #define SECRET_WIFI_SSID ""
 #define SECRET_WIFI_PASS ""
 #define SECRET_OWM_API_KEY ""
-#define SECRET_OTA_PASSWORD "change-me"
+#define SECRET_OTA_PASSWORD ""
 ```
 
 WiFi credentials are optional because WiFiManager can provision the device via
 the captive portal.
 
-`SECRET_OTA_PASSWORD` must match the `--auth` value in the
-`esp32s3-7inch-ota` PlatformIO environment. Change both values before using OTA
-on an untrusted network.
+`SECRET_OTA_PASSWORD` supplies the initial device password. The OTA client uses
+the password configured on the device in the local network.
 
 ## OpenWeatherMap Overlays
 
@@ -192,7 +172,7 @@ redacts API keys before logging URLs.
 | OpenStreetMap tiles | Street-map base map style. | None. | `mapUrls[2]` in `src/main.cpp` is `https://tile.openstreetmap.org/`; selected by map style index `2`. |
 | WiFiManager captive portal | WiFi provisioning when no saved credentials are available. | Optional `SECRET_WIFI_SSID` and `SECRET_WIFI_PASS`; otherwise the user provisions through the `ESP32S3-Weather` access point. | `initWiFi()` in `src/main.cpp` uses `WiFiManager::autoConnect(cfg::kWifiApName)` after optionally starting `WiFi.begin()` with secrets. |
 | NTP | Local clock and date display. | None. | `setup()` calls `configTzTime(cfg::kNtpTimezone, "pool.ntp.org")` after WiFi connects. `loop()` uses `getLocalTime()` for minute updates. |
-| ArduinoOTA | Network firmware upload after initial serial flashing. | Saved device OTA password (or local `SECRET_OTA_PASSWORD` default), which must match the `--auth` value in the `esp32s3-7inch-ota` PlatformIO environment. | `setupOta()` in `src/main.cpp` configures hostname, password, progress/error handlers, and `ArduinoOTA.begin()`. `loop()` calls `ArduinoOTA.handle()` while WiFi is connected. |
+| ArduinoOTA | Network firmware upload after initial serial flashing. | Saved device OTA password (or local `SECRET_OTA_PASSWORD` default), which the OTA client uses for authentication. | `setupOta()` in `src/main.cpp` configures hostname, password, progress/error handlers, and `ArduinoOTA.begin()`. `loop()` calls `ArduinoOTA.handle()` while WiFi is connected. |
 | Local WebUI | Browser-based TFT mirror, layer cache status, immediate zoom and overlay opacity controls, hardware environment info, reboot/WiFi reset actions, and mirrored touch input on the LAN. | None; local LAN only. | `setupWebUi()` in `src/main.cpp` starts `WebServer` on port 80. `/screen.bmp` streams the LCD framebuffer as BMP, `/api/status` returns cache/render/hardware state, `/api/config` applies zoom and RADAR/CLOUDS/RAIN opacity changes (persisted to NVS), `/api/touch` maps browser clicks back to TFT coordinates, and `/api/reboot` plus `/api/reset-wifi` handle device actions. |
 
 `cfg::kRealtimeRefreshSecs` controls how often the firmware refreshes
@@ -257,12 +237,10 @@ A fresh cache hit avoids network/API traffic and keeps layer changes responsive.
 A new render is scheduled only when the cache is missing, stale, explicitly
 forced, or no longer matches the active map style or zoom.
 
-## Notes
+## Backlight
 
-The Waveshare board backlight is controlled through the CH422G expander as a
-digital enable. The normal brightness control is therefore steady on/off; when
-`CFG_BACKLIGHT_PWM_ENABLED` is enabled, firmware software-PWMs that CH422G output
-only for explicit sleep dimming.
+GPIO 2 uses 1,220 Hz hardware PWM. The dashboard uses full brightness during
+normal operation and the saved dim level during the night schedule.
 
 ## Reference Docs
 

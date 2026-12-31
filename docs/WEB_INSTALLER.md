@@ -1,5 +1,7 @@
 # ESP32S3-Weather web installer preparation
 
+> Historical upstream document. These instructions describe the retired Waveshare installer. The current ELECROW build and OTA instructions are in the [runbook](../RUNBOOK.md).
+
 Phase 3 prepared 12 October 2026 (firmware 1.5.8). Phase 4 published
 **v1.5.10** the same day: installer at
 <https://anthonyjclarke.github.io/ESP32S3-Weather/>, listed on the hub.
