@@ -31,6 +31,18 @@ pio run -e elecrow-7inch -t upload --upload-port COM11
 
 Ein erfolgreicher USB-Transfer ist der erste Nachweis. Danach im seriellen Log prüfen, welche Firmware startet und ob Flash, PSRAM, Display und Touch erwartungsgemäß initialisiert werden. OTA erst nach einem erfolgreichen lokalen Start mit der freigegebenen Partitionstabelle prüfen. Beim OTA nur das App-Image derselben Zielkonfiguration verwenden. OTA-Kennwörter lokal behandeln. [PlatformIO-Build und Upload](https://docs.platformio.org/en/latest/core/userguide/cmd_run.html)
 
+### RGB-Farbtest für Phase 2
+
+Das separate Testimage erbt das 4-MiB-Layout, die PSRAM-Konfiguration und `COM11` von `elecrow-7inch`.
+
+```powershell
+pio run -e elecrow-7inch-rgb-test
+```
+
+Nach ausdrücklicher Freigabe das Testimage aus genau diesem Environment per USB laden. Danach den Monitor mit 115200 Baud öffnen. Das UART-Log nennt den erkannten PSRAM, den größten freien PSRAM-Block und das Ergebnis der LCD-Initialisierung. Nach erfolgreicher Initialisierung schaltet GPIO 2 das Backlight ein.
+
+Das Display zeigt je drei Sekunden Schwarz, Weiß, Rot, Grün, Blau und danach vier horizontale Verläufe für Rot, Grün, Blau und Grau. Beim Mitlesen im UART-Log Reihenfolge, Farben, Abstufungen und Bildlage vergleichen. Flackern, Verschiebungen und Unterschiede zwischen Kalt- und Warmstart in [STATUS.md](STATUS.md) festhalten. Die Prüfung unter WLAN-Last folgt mit dem Dashboard.
+
 ## Serielle Diagnose und Bootloader
 
 Normale Startmeldungen mit 115200 Baud beobachten. DTR und RTS für den passiven Monitor deaktivieren. Solange das Gerät zur Vermeidung der bekannten Startschleife im ROM-Bootloader bleiben soll, dessen Zustand mit esptool prüfen.

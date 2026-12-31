@@ -10,7 +10,7 @@ Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb6
 | 002 · Hardware-Identifikation | Windows meldete CH340 auf `COM11` (VID:PID `1A86:7523`). esptool bestätigte ESP32-S3 QFN56, Siliziumrevision v0.2 und 40-MHz-Quarz. JEDEC-ID `46 40 16` und SFDP ergaben einen XMC-Flash mit 4 MiB. Ausgelesene eFuses meldeten vier Flash-Datenleitungen, 3,3 V und 8 MiB PSRAM mit `AP_3v3`. Beim normalen Boot meldete die vorhandene Firmware wiederholt 16 MiB im Image-Header gegenüber 4 MiB erkanntem Flash und startete neu. |
 | 003 · Flash-Sicherung | Zwei unabhängige ROM-Auslesungen von `0x000000` über `0x400000` Byte ergaben je 4.194.304 Byte und dieselbe SHA-256-Prüfsumme. Die dauerhaft gespeicherte lokale Kopie wurde erneut geprüft. Ablageort, Prüfsummen und individuelle Gerätekennung stehen im privaten Prüfvermerk außerhalb des Repositorys. Am Ende antwortete der ROM-Bootloader auf eine Kontrollabfrage ohne Reset. |
 
-Der Nutzer bestätigte **ELECROW CrowPanel DIS08070H, PCB V3.0, 800×480-Touchscreen**. Die Backup-Prüfung belegt die Kopierintegrität. Aufgrund des beobachteten Startfehlers bleibt die vorhandene Firmware als Wiederherstellungsbasis ungeprüft. Der erste Start und die Hardwareabnahme des ELECROW-Builds stehen aus.
+Der Nutzer bestätigte **ELECROW CrowPanel DIS08070H, PCB V3.0, 800×480-Touchscreen**. Die Backup-Prüfung belegt die Kopierintegrität. Aufgrund des beobachteten Startfehlers bleibt die gesicherte Firmware als Wiederherstellungsbasis ungeprüft. Das RGB-Testimage wurde in Phase 2 erfolgreich gestartet. Der erste Start der Wetter-Firmware auf ELECROW steht aus.
 
 ## Auftrag 005 · Referenzabgleich
 
@@ -55,11 +55,18 @@ Beide PlatformIO-Builds wurden mit Arduino-ESP32 `3.3.7` und dem LovyanGFX-Pin `
 
 Die sechs Python-Tests und die nativen Tests für Geräteeinstellungen und das Improv-Protokoll sind bestanden. `weather_validation_test.cpp` bricht bei Zeile 26 ab. Der Test erwartet, dass ein fehlender Wert am letzten Prognosetag den gesamten Datensatz ungültig macht. Der Upstream-Parser seit `78bb646` akzeptiert diesen Wert als Datenlücke. Der identische Abbruch wurde mit denselben Hostwerkzeugen auf Ausgangscommit `47a707f` reproduziert. Wetterparser und Test bleiben unverändert. [Test](tests/weather_validation_test.cpp#L25-L29) · [Parser](include/weather_validation.h#L39-L66)
 
+## Auftrag 007 · Phase 2
+
+- Das separate Environment `elecrow-7inch-rgb-test` baut mit Arduino-ESP32 `3.3.7` und LovyanGFX `d504ab7`. Auch `elecrow-7inch` und `esp32s3-7inch` wurden erfolgreich gebaut. Die sechs vorhandenen Python-Tests sind bestanden. [RGB-Profil](include/elecrow_display.h) · [Testprogramm](src/elecrow_rgb_test.cpp)
+- Bootloader und App des Testimages haben gültige ESP32-S3-Header mit 4 MiB Flash, DIO und 80 MHz. Die Partitionstabelle ist bytegleich mit der geprüften Phase-1-Tabelle. Das App-Image umfasst 402.480 Byte. Je OTA-Slot bleiben 1.629.136 Byte frei.
+- Nach Freigabe wurde das Testimage über die CH340-Brücke an `COM11` geflasht. esptool verifizierte Bootloader, Partitionstabelle, OTA-Auswahl und App. Die Schreibsektoren lagen außerhalb des NVS. Der Neustart über RTS startete das Testprogramm.
+- UART meldete erfolgreiche LCD-Initialisierung, 8.388.608 Byte PSRAM und 7.614.644 Byte freien PSRAM nach der Initialisierung. Im LCD_CAM-Register waren die fallende Pixeltaktflanke und der Ruhepegel Low gesetzt. Der Pixeltakt ist auf 12 MHz konfiguriert.
+- Der Nutzer bestätigte Schwarz, Weiß, Rot, Grün, Blau und die vier Farb- und Grauverläufe sowie eine korrekte, stabile Bildlage. Das Backlight war dabei über GPIO 2 fest eingeschaltet. Das CrowPanel läuft mit dem RGB-Testimage. [Testablauf](RUNBOOK.md#rgb-farbtest-für-phase-2)
+
 ## Offene Technik
 
-- Den ersten Start des ELECROW-Builds erst mit dem Boardprofil aus den Hardwarephasen prüfen.
-- Die durch den V3.0-Schaltplan gestützte RGB-Belegung, das 12-MHz-Anfangstiming und die Farbabstufungen am Zielgerät prüfen.
-- PCA9557 und GT911-Reset, Touch-Adresse, Ausrichtung, PWM und Nachtmodus am Gerät bestätigen. Der PSRAM wurde per eFuse identifiziert. Laufzeitinitialisierung und Pufferallokation stehen aus.
+- Das in Phase 2 bestätigte Displayprofil mit Backlight und Touch zusammenführen. PCA9557 und GT911-Reset, Touch-Adresse, Ausrichtung, PWM und Nachtmodus am Gerät bestätigen.
+- Den ersten Start der Wetter-Firmware mit der ELECROW-Hardwareinitialisierung und die Pufferallokation des Dashboards prüfen. Bildstabilität unter WLAN-Last steht mit dem Dashboard aus.
 - WLAN-Einrichtung, Wetterabruf, Kartendarstellung, WebUI und OTA auf dem CrowPanel wie im [Plan](PLAN.md) abnehmen. Das Waveshare-Public-Profil und der auf 16 MiB ausgelegte Installer-Prüfer bleiben bis zu einem eigenen Freigabeschritt Upstream-Referenz.
 - Die offenen Upstream-Punkte zu TLS-Zertifikatsprüfung, synchroner TFT-Spiegelung, Zugriff auf das lokale HTTP-WebUI und Kachelverkehr vor einer Veröffentlichung bewerten. [Upstream-Review](docs/PHASE_2_REVIEW.md#deferred-findings-and-recommendations) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
 
