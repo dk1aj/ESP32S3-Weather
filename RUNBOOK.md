@@ -17,16 +17,16 @@ Der Arbeitsbranch ist `dk1aj-elecrow`. Windows zeigte die CH340-Brücke als `COM
 
 ## Build und freigegebener USB-Upload
 
-Das folgende Ziel ist in [Phase 1](PLAN.md#1-hardwarekonfiguration-und-4-mib-partitionen) anzulegen. Verwende es erst, wenn es in `platformio.ini` existiert. Die derzeitige Standardumgebung `esp32s3-7inch` erzeugt einen Waveshare-Build für 16 MiB.
+Für den ELECROW-Build `elecrow-7inch` explizit auswählen. Die Standardumgebung `esp32s3-7inch` erzeugt einen Waveshare-Build für 16 MiB. Der [Stand der Hardwarefreigabe](STATUS.md) bestimmt, ob ein ELECROW-Build für einen Upload bereit ist.
 
 ```powershell
-pio run -e esp32s3-elecrow-7inch
+pio run -e elecrow-7inch
 ```
 
 Vor dem ersten Upload die frische App-Größe, Partitionstabelle und Upload-Offsets mit [SPEC.md](SPEC.md#flash-layout) abgleichen. Bei einem neuen Layout auch Bootloader, Partitionstabelle und die Initialisierung der OTA-Auswahl aus demselben Build verwenden. Nur nach Freigabe und bei geschlossenem Monitor ausführen.
 
 ```powershell
-pio run -e esp32s3-elecrow-7inch -t upload --upload-port COM11
+pio run -e elecrow-7inch -t upload --upload-port COM11
 ```
 
 Ein erfolgreicher USB-Transfer ist der erste Nachweis. Danach im seriellen Log prüfen, welche Firmware startet und ob Flash, PSRAM, Display und Touch erwartungsgemäß initialisiert werden. OTA erst nach einem erfolgreichen lokalen Start mit der freigegebenen Partitionstabelle prüfen. Beim OTA nur das App-Image derselben Zielkonfiguration verwenden. OTA-Kennwörter lokal behandeln. [PlatformIO-Build und Upload](https://docs.platformio.org/en/latest/core/userguide/cmd_run.html)

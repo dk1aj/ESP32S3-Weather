@@ -1,6 +1,6 @@
 # Projektstatus
 
-Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb646` und entsprach dem lokal bekannten `upstream/dev` von [Anthony Clarke](https://github.com/anthonyjclarke/ESP32S3-Weather). Die Firmwareversion dort ist `1.6.0-dev`. Die vorhandenen Profile, die Partitionstabelle und der Web-Installer beziehen sich auf Waveshare. Die ELECROW-Implementierung beginnt mit [Phase 1](PLAN.md#1-hardwarekonfiguration-und-4-mib-partitionen).
+Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb646` und entsprach dem lokal bekannten `upstream/dev` von [Anthony Clarke](https://github.com/anthonyjclarke/ESP32S3-Weather). Die Firmwareversion ist `1.6.0-dev`. Das neue Buildprofil `elecrow-7inch` hat eine eigene Partitionstabelle. Das Standardprofil `esp32s3-7inch` und der Web-Installer beziehen sich weiterhin auf Waveshare.
 
 ## Aufträge 001 bis 003
 
@@ -10,7 +10,7 @@ Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb6
 | 002 · Hardware-Identifikation | Windows meldete CH340 auf `COM11` (VID:PID `1A86:7523`). esptool bestätigte ESP32-S3 QFN56, Siliziumrevision v0.2 und 40-MHz-Quarz. JEDEC-ID `46 40 16` und SFDP ergaben einen XMC-Flash mit 4 MiB. Ausgelesene eFuses meldeten vier Flash-Datenleitungen, 3,3 V und 8 MiB PSRAM mit `AP_3v3`. Beim normalen Boot meldete die vorhandene Firmware wiederholt 16 MiB im Image-Header gegenüber 4 MiB erkanntem Flash und startete neu. |
 | 003 · Flash-Sicherung | Zwei unabhängige ROM-Auslesungen von `0x000000` über `0x400000` Byte ergaben je 4.194.304 Byte und dieselbe SHA-256-Prüfsumme. Die dauerhaft gespeicherte lokale Kopie wurde erneut geprüft. Ablageort, Prüfsummen und individuelle Gerätekennung stehen im privaten Prüfvermerk außerhalb des Repositorys. Am Ende antwortete der ROM-Bootloader auf eine Kontrollabfrage ohne Reset. |
 
-Der Nutzer bestätigte **ELECROW CrowPanel DIS08070H, PCB V3.0, 800×480-Touchscreen**. Die Backup-Prüfung belegt die Kopierintegrität. Aufgrund des beobachteten Startfehlers bleibt die vorhandene Firmware als Wiederherstellungsbasis ungeprüft. Ein startfähiges ELECROW-Build und seine Hardwareabnahme stehen aus.
+Der Nutzer bestätigte **ELECROW CrowPanel DIS08070H, PCB V3.0, 800×480-Touchscreen**. Die Backup-Prüfung belegt die Kopierintegrität. Aufgrund des beobachteten Startfehlers bleibt die vorhandene Firmware als Wiederherstellungsbasis ungeprüft. Der erste Start und die Hardwareabnahme des ELECROW-Builds stehen aus.
 
 ## Auftrag 005 · Referenzabgleich
 
@@ -31,9 +31,33 @@ Der Anfang von [CODE_REVIEW_AND_PHASED_PLAN.md](CODE_REVIEW_AND_PHASED_PLAN.md#s
 
 Die Aussagen zur Render-Task-Aufteilung, zur NVS-Ablage der Gerätewerte und zu den gepinnten Abhängigkeiten sind als Architekturhinweise weiter relevant. [Waveshare-Build](platformio.ini) · [Firmware-Konfiguration](include/config.h) · [WebUI-Routen](src/main.cpp#L1679-L1708) · [Touch-Zonen](src/main.cpp#L3088-L3153) · [Nachtmodus](src/main.cpp#L3242-L3305) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
 
+## Auftrag 006 · Phase 1
+
+`elecrow-7inch` verwendet `COM11`, 115200 Baud für den Monitor, 4 MiB Flash und `qio_opi` mit aktiver PSRAM-Unterstützung. Die [Partitionstabelle](partitions_elecrow_4mb.csv) hat zwei gleich große OTA-Slots. Die Buildflags deaktivieren nativen USB-CDC beim Start und Improv für dieses Profil. WiFiManager bleibt der Einrichtungsweg. Die bestehenden Framework- und Bibliotheksvorgaben werden vom Waveshare-Profil geerbt. [PlatformIO-Konfiguration](platformio.ini)
+
+Der Phase-1-Build dient der Buildprüfung. Für einen Upload auf das CrowPanel fehlen noch das ELECROW-Displayprofil und die zugehörige Hardwareinitialisierung. Für diesen Auftrag wurde das Gerät nicht angesprochen.
+
+### Build- und Flashprüfung
+
+Beide PlatformIO-Builds wurden mit Arduino-ESP32 `3.3.7` und dem LovyanGFX-Pin `d504ab7` erfolgreich kompiliert. Der App-Image-Umfang einschließlich Header und Padding ist für die freie Kapazität pro Slot maßgeblich.
+
+| Environment | Flash laut PlatformIO | App-Image | Slotgröße | Frei je Slot |
+|---|---:|---:|---:|---:|
+| `elecrow-7inch` | 1.439.811 Byte | 1.440.208 Byte | 2.031.616 Byte | 591.408 Byte |
+| `esp32s3-7inch` | 1.452.159 Byte | 1.452.560 Byte | 5.242.880 Byte | 3.790.320 Byte |
+
+- `esptool image-info` bestätigte für Bootloader und App jeweils ESP32-S3 (Chip-ID 9), Flash-Modus DIO mit 80 MHz und gültige Prüfsummen und Validierungshashes. Die Flash-Header melden 4 MiB für ELECROW und 16 MiB für Waveshare.
+- Die erzeugte ELECROW-Tabelle setzt `app0` auf `0x10000` und `app1` auf `0x200000`. Beide sind ausgerichtet und gleich groß. Der Coredump endet bei `0x3FFFFF`. Die Tabelle ist bytegleich mit der unabhängig aus der CSV erzeugten Referenz. Entsprechendes gilt für die bestehende Waveshare-Tabelle.
+- Die vorgesehenen Standard-Upload-Bereiche für Bootloader, Partitionstabelle, `boot_app0` und App beginnen bei `0x0000`, `0x8000`, `0xE000` und `0x10000`. Ihre Sektorbereiche überdecken das NVS `0x9000–0xDFFF` nicht. `boot_app0` initialisiert hingegen die OTA-Auswahl. Das wurde am Build und an den Upload-Parametern geprüft. NVS-Persistenz auf dem Gerät bleibt Teil der späteren Abnahme.
+- Die ELF-Symbole bestätigen WiFiManager und UART0 für beide Builds. Der native Improv-Task ist im Waveshare-ELF vorhanden und fehlt im ELECROW-ELF. Das SDK für `qio_opi` aktiviert Octal-PSRAM beim Start. Der generische 8-MB-Boardname in der PlatformIO-Ausgabe ist unabhängig von der Flashgröße im Image-Header.
+
+### Automatisierte Tests
+
+Die sechs Python-Tests und die nativen Tests für Geräteeinstellungen und das Improv-Protokoll sind bestanden. `weather_validation_test.cpp` bricht bei Zeile 26 ab. Der Test erwartet, dass ein fehlender Wert am letzten Prognosetag den gesamten Datensatz ungültig macht. Der Upstream-Parser seit `78bb646` akzeptiert diesen Wert als Datenlücke. Der identische Abbruch wurde mit denselben Hostwerkzeugen auf Ausgangscommit `47a707f` reproduziert. Wetterparser und Test bleiben unverändert. [Test](tests/weather_validation_test.cpp#L25-L29) · [Parser](include/weather_validation.h#L39-L66)
+
 ## Offene Technik
 
-- 4-MiB-Environment, Partitionstabelle, Slotgröße und Start aus dem neuen Build prüfen.
+- Den ersten Start des ELECROW-Builds erst mit dem Boardprofil aus den Hardwarephasen prüfen.
 - Die durch den V3.0-Schaltplan gestützte RGB-Belegung, das 12-MHz-Anfangstiming und die Farbabstufungen am Zielgerät prüfen.
 - PCA9557 und GT911-Reset, Touch-Adresse, Ausrichtung, PWM und Nachtmodus am Gerät bestätigen. Der PSRAM wurde per eFuse identifiziert. Laufzeitinitialisierung und Pufferallokation stehen aus.
 - WLAN-Einrichtung, Wetterabruf, Kartendarstellung, WebUI und OTA auf dem CrowPanel wie im [Plan](PLAN.md) abnehmen. Das Waveshare-Public-Profil und der auf 16 MiB ausgelegte Installer-Prüfer bleiben bis zu einem eigenen Freigabeschritt Upstream-Referenz.

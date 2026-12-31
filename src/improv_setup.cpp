@@ -1,12 +1,13 @@
-#include <Arduino.h>
+#include "config.h"
+#include "improv_setup.h"
+
+#if IMPROV_SETUP_ENABLED
 #include <WiFi.h>
 #include <HWCDC.h>
 #include <ImprovWiFiLibrary.h>
 #include <esp_wifi.h>
 #include <esp_mac.h>
-#include "config.h"
 #include "debug.h"
-#include "improv_setup.h"
 
 // Native USB Serial/JTAG is used for browser provisioning. Keep the existing
 // UART Serial/logging configuration and LCD/task placement unchanged.
@@ -65,3 +66,7 @@ void beginInstallerProvisioning() {
     DBG_ERROR("Improv task allocation failed; use captive portal provisioning");
   }
 }
+#else
+// The CrowPanel uses the native USB pins for touch I2C.
+void beginInstallerProvisioning() {}
+#endif

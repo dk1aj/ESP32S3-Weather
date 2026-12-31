@@ -5,7 +5,10 @@
 // Identity shared by startup, WebUI, Improv and installer metadata. Keep the
 // project name stable so ESP Web Tools recognizes a settings-preserving Update.
 #define FIRMWARE_VERSION "1.6.0-dev"
+
+#ifndef IMPROV_SETUP_ENABLED
 #define IMPROV_SETUP_ENABLED 1
+#endif
 constexpr const char* PROJECT_NAME = "ESP32S3-Weather";
 constexpr const char* PROJECT_REPO_URL = "https://github.com/anthonyjclarke/ESP32S3-Weather";
 constexpr const char* AP_NAME = "ESP32S3-Weather";

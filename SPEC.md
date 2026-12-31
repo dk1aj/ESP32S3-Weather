@@ -34,7 +34,7 @@ Für V3.0 schaltet die dokumentierte Resetsequenz PCA9557-IO0 und -IO1 zuerst au
 
 ### Flash-Layout
 
-Die eigene Partitionstabelle muss vollständig unter `0x400000` bleiben. Sie braucht NVS für Geräteeinstellungen und zwei gleich große OTA-Slots. Der folgende Entwurf enthält keinen Dateisystembereich, da die WebUI eingebettet ist. Die erzeugte Partitionstabelle und die tatsächliche Image-Größe entscheiden in Phase 1 über die Freigabe.
+Die [ELECROW-Partitionstabelle](partitions_elecrow_4mb.csv) reicht bis zur exklusiven Obergrenze `0x400000`. Sie enthält NVS für Geräteeinstellungen und zwei gleich große OTA-Slots. Die WebUI ist in der Anwendung eingebettet.
 
 | Partition | Start | Größe |
 |---|---:|---:|
@@ -44,11 +44,11 @@ Die eigene Partitionstabelle muss vollständig unter `0x400000` bleiben. Sie bra
 | App 1 (`ota_1`) | `0x200000` | `0x1F0000` |
 | Coredump | `0x3F0000` | `0x10000` |
 
-Die bisherigen NVS- und `otadata`-Offsets bleiben im Entwurf erhalten. Ob das vorhandene Geräte-NVS tatsächlich kompatibel ist und ein bestimmter Upload es erhält, muss anhand der erzeugten Images und Upload-Schritte geprüft werden. [Espressif-Partitionsregeln](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-guides/partition-tables.html)
+Die Tabelle verwendet die bisherigen NVS- und `otadata`-Offsets. Die Kompatibilität der vorhandenen NVS-Daten auf dem Zielgerät ist separat zu prüfen. [Espressif-Partitionsregeln](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-guides/partition-tables.html)
 
 ## Software und Funktion
 
-- Ausgangspunkt ist Upstream `1.6.0-dev` mit PlatformIO, pioarduino `55.03.37`, Arduino-ESP32 `3.3.7` auf ESP-IDF `5.5.2`, C++17 und LovyanGFX `d504ab7` mit dem RGB-Treiberfix. Die vorhandenen Abhängigkeiten und [Testverfahren](tests/README.md) bleiben die Basis. Das ELECROW-Environment `esp32s3-elecrow-7inch` ist für Phase 1 vorgesehen. Die bestehende [Build-Konfiguration](platformio.ini) führt derzeit Waveshare-Profile.
+- Ausgangspunkt ist Upstream `1.6.0-dev` mit PlatformIO, pioarduino `55.03.37`, Arduino-ESP32 `3.3.7` auf ESP-IDF `5.5.2`, C++17 und LovyanGFX `d504ab7` mit dem RGB-Treiberfix. Die vorhandenen Abhängigkeiten und [Testverfahren](tests/README.md) bleiben die Basis. Das [Build-Environment](platformio.ini) `elecrow-7inch` übernimmt diese Basis und setzt Flashgröße, Partitionen und serielle Schnittstelle für das CrowPanel.
 - Der Arduino-Haupttask besitzt LCD-Zugriffe, WebUI und die Veröffentlichung der Layer-Caches. Der Render-Task schreibt den Scratch-Sprite, übergibt fertige Frames atomar und veröffentlicht Wetterdaten über die FreeRTOS-Queue. Diese Aufteilung bleibt beim Port erhalten. Das gilt auch für PNG-Größen- und Zeitgrenzen, Erhalt der letzten gültigen Daten bei Fehlern, Radargrenze, die Vorhersageprüfung einschließlich fehlender letzter Tage und die bestehende Aktualisierungslogik. [Phasenreview](docs/PHASE_2_REVIEW.md#findings-addressed-in-157) · [Upstream-Changelog](CHANGELOG.md#160-dev-unreleased)
 - Das Gerät lässt sich per WLAN-Einrichtungszugang verbinden. Standort, Zeitzone, Ebenenoptionen und Nachtmodus sind einstellbar. Einstellungen überstehen einen Neustart. Wetterdaten und Karten bauen auf den vorhandenen Render- und Cache-Pfaden auf. Fehlende oder alte Daten sind am Gerät erkennbar.
 - Auf dem TFT sind Karte, aktuelle Wetterwerte, Uhrzeit und Vorhersage sichtbar. Touch bedient Kartenstil, Zoom, Ebenen und Vorhersagegrafiken. Der Nachtmodus dimmt das Backlight und unterstützt Aufwecken per Touch.
