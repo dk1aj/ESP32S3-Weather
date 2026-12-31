@@ -12,3 +12,10 @@ Arbeite am ELECROW-Port auf `dk1aj-elecrow`. Die [Spezifikation](SPEC.md) beschr
 - Erhalte die Nennung von Mirko Pavleski und Anthony Clarke sowie vorhandene Lizenzhinweise. Kläre offene Lizenz- und Quellenpflichten vor einer Firmware-Veröffentlichung. Der aktuelle Stand steht in [STATUS.md](STATUS.md).
 - Verwende keine Browserautomation. Prüfe die WebUI bei der Hardwareabnahme von Hand. Nutze Git, PlatformIO, esptool und lokale Dateien für die reguläre Arbeit.
 - Upload, OTA, Löschen, Schreiben des Flashs und Änderungen an eFuses erfordern einen ausdrücklichen Auftrag. Prüfe dafür zuerst Zielgerät, Port und Build-Environment anhand des [Runbooks](RUNBOOK.md).
+
+## Upstream-Referenzen
+
+- [Originalsketch von Mirko Pavleski](docs/weather_dashboard_original_code.c) liefert die erste ELECROW-Hardwarereferenz. Für die V3.0-Verdrahtung gilt der [Abgleich in SPEC.md](SPEC.md#vergleich-der-hardware-referenzen).
+- [CLAUDE.md](CLAUDE.md) beschreibt den historischen Waveshare-Stand. Welche Angaben noch gelten und welche der aktuelle Code überholt hat, steht im [Abgleich in STATUS.md](STATUS.md#abgleich-von-claudemd).
+- [CODE_REVIEW_AND_PHASED_PLAN.md](CODE_REVIEW_AND_PHASED_PLAN.md) dokumentiert die Vorgeschichte des Display-Demos und danach die Weather-Fixes. Für den Port sind die Abschnitte ab Phase 0 maßgeblich. Den Portablauf beschreibt [PLAN.md](PLAN.md).
+- [ENHANCEMENTS.md](ENHANCEMENTS.md) sammelt Upstream-Vorschläge und Abnahmepunkte. Die für ELECROW offenen Punkte stehen in [STATUS.md](STATUS.md#offene-erweiterungen).

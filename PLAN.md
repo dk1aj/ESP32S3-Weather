@@ -8,11 +8,11 @@ Eigenes PlatformIO-Environment und eigene Partitionstabelle für ELECROW anlegen
 
 ## 2. Displayinitialisierung und RGB-Farbtest
 
-Für das ELECROW-Profil den LovyanGFX-RGB-Bus und das Panel mit den V3.0-Referenzen abgleichen. Die widersprüchliche Belegung der blauen Leitungen anhand des Schaltplans klären und vor Änderung einer Hardwareannahme Rücksprache halten. Zuerst ein minimales Testbild mit den Farbflächen und dem Verlauf aus der Spezifikation ausgeben. Das Backlight für diesen Test mit bestätigtem Pegel einschalten. Fehler bei der LCD- oder PSRAM-Initialisierung sollen im UART-Log erkennbar sein.
+Für den ersten Test Pavleskis RGB-Belegung und 12-MHz-Timing aus dem [Hardware-Abgleich](SPEC.md#vergleich-der-hardware-referenzen) verwenden. Der V3.0-Schaltplan stützt seine Reihenfolge der blauen Leitungen. Mit den Farbflächen und einem Verlauf die Panelbelegung am Gerät prüfen. Das Backlight für diesen Test gemäß Herstellerreferenz mit festem Pegel einschalten. Fehler bei der LCD- oder PSRAM-Initialisierung sollen im UART-Log erkennbar sein. Vor einer Abweichung von der Referenzbelegung oder dem Timing Rücksprache halten.
 
 ## 3. Backlight und Touch
 
-Backlight auf GPIO 2 mit der für das Board passenden PWM einbinden. PCA9557-Resetsequenz und GT911-Polling über den gemeinsamen Touch-Bus umsetzen. Adresse, Orientierung, Kontaktende, Kaltstart, Nachtmodus und Touch-Aufwecken abnehmen. Bestätigte Werte in die Spezifikation übernehmen.
+Backlight auf GPIO 2 mit der für das Board passenden Hardware-PWM einbinden. Den PCA9557-Reset nach der V3.0-Referenz ausführen und danach die vorhandene GT911-Abfrage anbinden. Bus-Antworten, Produkt-ID, Adresse, Orientierung, Kontaktende, Kalt- und Warmstart, Nachtmodus und Touch-Aufwecken abnehmen. Bestätigte Werte in die Spezifikation übernehmen.
 
 ## 4. WLAN und Wetterdaten
 
@@ -24,7 +24,7 @@ Vorhandene Darstellung, Karten-Sprites und Render-Task auf dem bestätigten Disp
 
 ## 6. WebUI und OTA
 
-WebUI im LAN manuell prüfen, einschließlich TFT-Spiegel, Touch-Weitergabe, Geräteeinstellungen und Neustart. Reaktionszeit bei Spiegelabruf beobachten. OTA mit der erzeugten 4-MiB-Partitionstabelle und einem freigegebenen App-Image testen. Startslot, Versionswechsel, NVS-Erhalt und Verhalten bei abgebrochener Übertragung protokollieren. Die bestehende Waveshare-Installer-Konfiguration bleibt Upstream-Referenz. Ein öffentlicher ELECROW-Installer ist ein eigener Freigabeschritt.
+Die vorhandene WebUI im LAN manuell auf Desktop und Mobilgerät prüfen, einschließlich TFT-Spiegel, Touch-Weitergabe, Geräteeinstellungen und Neustart. Reaktionszeit bei Spiegelabruf beobachten. OTA mit der erzeugten 4-MiB-Partitionstabelle und einem freigegebenen App-Image testen. Startslot, Versionswechsel, NVS-Erhalt und Verhalten bei abgebrochener Übertragung protokollieren. Die bestehende Waveshare-Installer-Konfiguration bleibt Upstream-Referenz. Ein öffentlicher ELECROW-Installer ist ein eigener Freigabeschritt.
 
 ## 7. Stabilität und Schlussabnahme
 

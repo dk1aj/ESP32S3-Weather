@@ -12,13 +12,38 @@ Entwicklungsbranch `dk1aj-elecrow`. Der untersuchte Quellstand begann bei `78bb6
 
 Der Nutzer bestätigte **ELECROW CrowPanel DIS08070H, PCB V3.0, 800×480-Touchscreen**. Die Backup-Prüfung belegt die Kopierintegrität. Aufgrund des beobachteten Startfehlers bleibt die vorhandene Firmware als Wiederherstellungsbasis ungeprüft. Ein startfähiges ELECROW-Build und seine Hardwareabnahme stehen aus.
 
+## Auftrag 005 · Referenzabgleich
+
+Pavleskis Originalsketch dient als erste ELECROW-Hardwarereferenz. Der V3.0-Schaltplan stützt seine RGB-Pinbelegung, einschließlich GPIO 7 für das zweite und GPIO 5 für das vierte blaue Datenbit. Angaben zu Pixeltakt, Backlight-PWM und GT911-Initialisierung sind nach Quelle und Prüfstand in [SPEC.md](SPEC.md#vergleich-der-hardware-referenzen) erfasst. Der Abgleich erfolgte am Quelltext und an Herstellerunterlagen. Auf dem Zielgerät stehen die Display-, Backlight- und Touch-Tests aus. Der CodeGraph-Index wurde lokal initialisiert und für die Analyse der Hardware-, Render- und WebUI-Pfade verwendet.
+
+Der Anfang von [CODE_REVIEW_AND_PHASED_PLAN.md](CODE_REVIEW_AND_PHASED_PLAN.md#scope-and-project-mismatch) behandelt ein eigenständiges Waveshare-Display-Demo. Für die aktuelle Wetteranwendung gelten die späteren Ausführungsabschnitte. Sie belegen unter anderem den LCD_CAM-Fix und die bereits umgesetzten Render-, Wetter- und Installer-Korrekturen. Der Port übernimmt diese Grundlage einschließlich der späteren Zeitzonenauswahl und der Prüfung fehlender letzter Prognosetage. [Phase 0](CODE_REVIEW_AND_PHASED_PLAN.md#phase-0-execution-record--completed-12-october-2026) · [RGB-Fix](CODE_REVIEW_AND_PHASED_PLAN.md#display-recovery--12-october-2026) · [Changelog](CHANGELOG.md#160-dev-unreleased)
+
+### Abgleich von CLAUDE.md
+
+| Angabe in `CLAUDE.md` | Gültigkeit für den heutigen Checkout |
+|---|---|
+| Einleitung mit Version `1.5.8` und Waveshare-Hardware | `include/config.h` meldet `1.6.0-dev`. Pinbelegung, CH422G und USB/CAN-Umschaltung beschreiben weiterhin Waveshare. Für ELECROW gilt die V3.0-Referenz in [SPEC.md](SPEC.md#vergleich-der-hardware-referenzen). |
+| `--no-stub` als generelle Plattformpflicht und Kaltstart als Pflicht für GT911 | `--no-stub` ist im vorhandenen seriellen Waveshare-Environment eingetragen. Der Kaltstart-Hinweis stammt aus dem Waveshare-Betrieb. Für ELECROW sind die Herstellersequenz und Tests von Kalt- und Warmstart maßgeblich. |
+| Zeitzone aus `cfg::kNtpTimezone` | Dieser Wert ist die Build-Vorgabe. Beim Start und bei WLAN-Wiederverbindung nutzt `configTzTime()` die effektive Gerätezeitzone aus `deviceSettings.timezone`. |
+| `SLEEP_DARK` bedeutet ausgeschaltetes Backlight | Bei aktivierter Software-PWM wird der gespeicherte Dimmwert gesetzt. Mit Dimmwert 0 oder einem Build ohne PWM geht das Backlight aus. |
+| WebUI-Endpunktliste und NVS-Speicherung der Einstellungen | Inzwischen gibt es auch `GET/POST /api/device`, `GET /tz.json` und `GET /api/touch`. `/api/config` speichert Overlay- und Nachtwerte. Zoom ist Laufzeitstatus. Die Gerätewerte unter `/api/device` gelten nach Neustart. Die Tabelle zu Touch-Zonen endet nach der angefangenen Layer-Zeile. Die tatsächlichen Zonen stehen in `handleUiTouch()`. |
+| Installer-Stand aus Phase 3 | Upstream hat `v1.5.10` veröffentlicht und die Waveshare-Improv-Erkennung über natives USB belegt. Weitere Installations-, Update- und Provisionierungstests sind offen. |
+
+Die Aussagen zur Render-Task-Aufteilung, zur NVS-Ablage der Gerätewerte und zu den gepinnten Abhängigkeiten sind als Architekturhinweise weiter relevant. [Waveshare-Build](platformio.ini) · [Firmware-Konfiguration](include/config.h) · [WebUI-Routen](src/main.cpp#L1679-L1708) · [Touch-Zonen](src/main.cpp#L3088-L3153) · [Nachtmodus](src/main.cpp#L3242-L3305) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
+
 ## Offene Technik
 
 - 4-MiB-Environment, Partitionstabelle, Slotgröße und Start aus dem neuen Build prüfen.
-- Das RGB-Signal an der tatsächlichen V3.0-Platine abgleichen. Die [Spezifikation](SPEC.md#hardware-und-grenzen) vermerkt die Abweichung zwischen Herstellerbeispielen. Pixeltakt und Farben sind noch nicht am Zielgerät abgenommen.
+- Die durch den V3.0-Schaltplan gestützte RGB-Belegung, das 12-MHz-Anfangstiming und die Farbabstufungen am Zielgerät prüfen.
 - PCA9557 und GT911-Reset, Touch-Adresse, Ausrichtung, PWM und Nachtmodus am Gerät bestätigen. Der PSRAM wurde per eFuse identifiziert. Laufzeitinitialisierung und Pufferallokation stehen aus.
 - WLAN-Einrichtung, Wetterabruf, Kartendarstellung, WebUI und OTA auf dem CrowPanel wie im [Plan](PLAN.md) abnehmen. Das Waveshare-Public-Profil und der auf 16 MiB ausgelegte Installer-Prüfer bleiben bis zu einem eigenen Freigabeschritt Upstream-Referenz.
 - Die offenen Upstream-Punkte zu TLS-Zertifikatsprüfung, synchroner TFT-Spiegelung, Zugriff auf das lokale HTTP-WebUI und Kachelverkehr vor einer Veröffentlichung bewerten. [Upstream-Review](docs/PHASE_2_REVIEW.md#deferred-findings-and-recommendations) · [Installer-Abnahme](docs/WEB_INSTALLER.md#hardware-acceptance)
+
+## Offene Erweiterungen
+
+- Die WebUI-Überarbeitung aus `1.5.9` ist implementiert. Offen sind die manuelle Abnahme am realen Board auf Desktop und Mobilgerät, Reaktionszeit beim TFT-Spiegel sowie ein echter Screenshot für die Projekt-README. [WebUI-Erweiterung](ENHANCEMENTS.md#webui-format-refresh--health-app-template) · [Upstream-WebUI-Ausführung](CODE_REVIEW_AND_PHASED_PLAN.md#phase-6-webui-execution--12-october-2026)
+- Ein separater Basiskarten-Cache ist ein offener Vorschlag. Vor einem Umbau Kachelanfragen, Renderzeit und freien PSRAM auf der stabilen Port-Basis messen. Die zusätzlichen Ideen zu getrennten Aktualisierungsintervallen, Verbindungswiederverwendung und Hintergrund-Vorladen bleiben Folgearbeiten. [Basiskarten-Cache](ENHANCEMENTS.md#base-map-cache-separation)
+- Zum Upstream-Rückstand gehören außerdem Datumszuordnung aus API-Zeitstempeln bei Mitternacht und Sommerzeit, begrenzte JSON-Antworten über verifiziertes TLS, Fehlerbehandlung bei PWM-Ressourcen sowie die noch offenen Installer- und LAN-Zugriffsprüfungen. Diese Punkte sind für die spätere Freigabe zu bewerten. [Offene Upstream-Befunde](docs/PHASE_2_REVIEW.md#deferred-findings-and-recommendations) · [Installer-Rückstand](CODE_REVIEW_AND_PHASED_PLAN.md#phase-5--remaining-web-installer-work)
 
 ## Lizenz und Attribution
 
